@@ -17,13 +17,14 @@ from .serializers import (
     UserSerializer, UserRegisterSerializer, CategorySerializer, 
     AuthorSerializer, BookSerializer, ReviewSerializer,
     CartSerializer, CartItemSerializer, OrderSerializer, ChatHistorySerializer,
-    LoginSerializer
+    LoginSerializer, BookReadSerializer, BookWriteSerializer
 )
 import google.generativeai as genai
 import os
 import uuid
 from django.conf import settings
-
+from rest_framework.viewsets import ModelViewSet
+from rest_framework.permissions import AllowAny, IsAdminUser
 User = get_user_model()
 
 # Настройка Gemini AI
@@ -77,11 +78,21 @@ class AuthorViewSet(viewsets.ModelViewSet):
     serializer_class = AuthorSerializer
     permission_classes = [permissions.AllowAny]
 
-class BookViewSet(viewsets.ModelViewSet):
+class BookViewSet(ModelViewSet):
     queryset = Book.objects.all().select_related('category').prefetch_related('authors')
-    serializer_class = BookSerializer
-    permission_classes = [permissions.AllowAny]
     lookup_field = 'slug'
+
+    def get_permissions(self):
+        # 📖 Просмотр — всем
+        if self.action in ['list', 'retrieve']:
+            return [AllowAny()]
+        # ✏️ Создание / редактирование / удаление — только админу
+        return [IsAdminUser()]
+
+    def get_serializer_class(self):
+        if self.action in ['create', 'update', 'partial_update']:
+            return BookWriteSerializer
+        return BookReadSerializer
 
     def get_queryset(self):
         queryset = super().get_queryset()        

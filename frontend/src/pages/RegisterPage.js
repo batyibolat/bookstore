@@ -23,7 +23,6 @@ const RegisterPage = () => {
   const { loading, error, isAuthenticated } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    // Если уже авторизован, редирект на главную
     if (isAuthenticated) {
       navigate('/');
     }
@@ -33,6 +32,7 @@ const RegisterPage = () => {
     };
   }, [dispatch, navigate, isAuthenticated]);
 
+  // Сделаем имя и фамилию необязательными для соответствия модели
   const validationSchema = Yup.object({
     email: Yup.string()
       .email('Введите корректный email')
@@ -43,17 +43,75 @@ const RegisterPage = () => {
     password_confirm: Yup.string()
       .oneOf([Yup.ref('password'), null], 'Пароли должны совпадать')
       .required('Подтвердите пароль'),
-    first_name: Yup.string()
-      .required('Имя обязательно'),
-    last_name: Yup.string()
-      .required('Фамилия обязательна'),
+    first_name: Yup.string(),
+    last_name: Yup.string(),
   });
 
-  const handleSubmit = async (values) => {
-    const result = await dispatch(register(values));
-    if (register.fulfilled.match(result)) {
-      navigate('/login?registered=true');
+  const handleSubmit = async (values, { setSubmitting }) => {
+    try {
+      console.log('Форма отправляет:', values);
+      
+      // Формируем данные для отправки
+      const userData = {
+        email: values.email.trim(),
+        password: values.password,
+        password_confirm: values.password_confirm,
+        first_name: values.first_name || '',
+        last_name: values.last_name || '',
+        phone: values.phone || '',
+        address: values.address || '',
+      };
+      
+      console.log('Отправка на сервер:', userData);
+      
+      const result = await dispatch(register(userData));
+      console.log('Результат dispatch:', result);
+      
+      if (register.fulfilled.match(result)) {
+        console.log('Регистрация успешна!', result.payload);
+        navigate('/login?registered=true');
+      } else if (register.rejected.match(result)) {
+        console.log('Ошибка регистрации:', result.error);
+      }
+    } catch (error) {
+      console.error('Ошибка при регистрации:', error);
+    } finally {
+      setSubmitting(false);
     }
+  };
+
+  // Функция для форматирования ошибок
+  const formatError = (error) => {
+    if (!error) return '';
+    
+    if (typeof error === 'string') {
+      return error;
+    }
+    
+    if (typeof error === 'object') {
+      const messages = [];
+      
+      Object.entries(error).forEach(([key, value]) => {
+        if (Array.isArray(value)) {
+          messages.push(`${key}: ${value.join(', ')}`);
+        } else if (typeof value === 'string') {
+          messages.push(`${key}: ${value}`);
+        } else if (typeof value === 'object') {
+          // Обрабатываем вложенные объекты ошибок
+          Object.entries(value).forEach(([subKey, subValue]) => {
+            if (Array.isArray(subValue)) {
+              messages.push(`${subKey}: ${subValue.join(', ')}`);
+            } else {
+              messages.push(`${subKey}: ${subValue}`);
+            }
+          });
+        }
+      });
+      
+      return messages.join('\n');
+    }
+    
+    return 'Произошла неизвестная ошибка';
   };
 
   return (
@@ -81,12 +139,9 @@ const RegisterPage = () => {
           </Typography>
 
           {error && (
-            <Alert severity="error" sx={{ width: '100%', mb: 2 }}>
-              {typeof error === 'object' ? 
-                Object.entries(error).map(([key, value]) => (
-                  <div key={key}>{Array.isArray(value) ? value[0] : value}</div>
-                )) : 
-                error}
+            <Alert severity="error" sx={{ width: '100%', mb: 2, whiteSpace: 'pre-line' }}>
+              <strong>Ошибка:</strong><br />
+              {formatError(error)}
             </Alert>
           )}
 
@@ -103,13 +158,13 @@ const RegisterPage = () => {
             validationSchema={validationSchema}
             onSubmit={handleSubmit}
           >
-            {({ values, errors, touched, handleChange, handleBlur, isValid }) => (
+            {({ values, errors, touched, handleChange, handleBlur, isValid, isSubmitting }) => (
               <Form style={{ width: '100%' }}>
                 <TextField
                   fullWidth
                   id="email"
                   name="email"
-                  label="Email"
+                  label="Email *"
                   value={values.email}
                   onChange={handleChange}
                   onBlur={handleBlur}
@@ -117,6 +172,8 @@ const RegisterPage = () => {
                   helperText={touched.email && errors.email}
                   margin="normal"
                   disabled={loading}
+                  autoComplete="email"
+                  required
                 />
 
                 <TextField
@@ -131,6 +188,7 @@ const RegisterPage = () => {
                   helperText={touched.first_name && errors.first_name}
                   margin="normal"
                   disabled={loading}
+                  autoComplete="given-name"
                 />
 
                 <TextField
@@ -145,6 +203,7 @@ const RegisterPage = () => {
                   helperText={touched.last_name && errors.last_name}
                   margin="normal"
                   disabled={loading}
+                  autoComplete="family-name"
                 />
 
                 <TextField
@@ -157,6 +216,7 @@ const RegisterPage = () => {
                   onBlur={handleBlur}
                   margin="normal"
                   disabled={loading}
+                  autoComplete="tel"
                 />
 
                 <TextField
@@ -171,13 +231,14 @@ const RegisterPage = () => {
                   onBlur={handleBlur}
                   margin="normal"
                   disabled={loading}
+                  autoComplete="street-address"
                 />
 
                 <TextField
                   fullWidth
                   id="password"
                   name="password"
-                  label="Пароль"
+                  label="Пароль *"
                   type="password"
                   value={values.password}
                   onChange={handleChange}
@@ -186,13 +247,15 @@ const RegisterPage = () => {
                   helperText={touched.password && errors.password}
                   margin="normal"
                   disabled={loading}
+                  autoComplete="new-password"
+                  required
                 />
 
                 <TextField
                   fullWidth
                   id="password_confirm"
                   name="password_confirm"
-                  label="Подтвердите пароль"
+                  label="Подтвердите пароль *"
                   type="password"
                   value={values.password_confirm}
                   onChange={handleChange}
@@ -201,14 +264,20 @@ const RegisterPage = () => {
                   helperText={touched.password_confirm && errors.password_confirm}
                   margin="normal"
                   disabled={loading}
+                  autoComplete="new-password"
+                  required
                 />
+
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                  * - обязательные поля
+                </Typography>
 
                 <Button
                   type="submit"
                   fullWidth
                   variant="contained"
                   sx={{ mt: 3, mb: 2 }}
-                  disabled={loading || !isValid}
+                  disabled={loading || !isValid || isSubmitting}
                 >
                   {loading ? <CircularProgress size={24} /> : 'Зарегистрироваться'}
                 </Button>

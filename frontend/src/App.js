@@ -27,6 +27,9 @@ import NotFoundPage from './pages/NotFoundPage';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
 import AdminOrderDetailPage from './pages/admin/AdminOrderDetailPage';
+import BookManagement from './pages/admin/BookManagement';
+import BookCreateForm from './pages/admin/BookCreateForm';
+import BookEditForm from './pages/admin/BookEditForm';
 
 const theme = createTheme({
   palette: {
@@ -188,7 +191,9 @@ const AppContent = () => {
             <PrivateRoute>
               <OrdersPage />
             </PrivateRoute>
-          } />          
+          } />
+          
+          {/* Admin Routes */}
           <Route path="/admin" element={
             <AdminRoute>
               <AdminDashboard />
@@ -203,7 +208,23 @@ const AppContent = () => {
             <AdminRoute>
               <AdminOrderDetailPage />
             </AdminRoute>
-          } />          
+          } />
+          <Route path="/admin/books" element={
+            <AdminRoute>
+              <BookManagement />
+            </AdminRoute>
+          } />
+          <Route path="/admin/books/create" element={
+            <AdminRoute>
+              <BookCreateForm />
+            </AdminRoute>
+          } />
+          <Route path="/admin/books/edit/:bookId" element={
+            <AdminRoute>
+              <BookEditForm />
+            </AdminRoute>
+          } />
+          
           <Route path="/404" element={<NotFoundPage />} />
           <Route path="*" element={<Navigate to="/404" />} />
         </Routes>

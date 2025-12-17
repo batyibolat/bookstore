@@ -96,6 +96,15 @@ const AdminDashboard = () => {
         >
           Перейти к заказам
         </Button>
+        <Button
+          component={Link}
+          to="/admin/books"
+          variant="outlined"
+          startIcon={<Book />}
+          sx={{ ml: 2 }}
+        >
+          Управление книгами
+        </Button>
       </Box>
       
       <Grid container spacing={3} sx={{ mt: 2 }}>

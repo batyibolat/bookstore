@@ -12,49 +12,90 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ('id', 'email', 'first_name', 'last_name', 'firstName', 'lastName', 
-                 'phone', 'address', 'date_joined', 'is_staff', 'is_superuser')  # Добавили поля
+                 'phone', 'address', 'date_joined', 'is_staff', 'is_superuser')
         read_only_fields = ('id', 'date_joined', 'is_staff', 'is_superuser')
     
     def to_representation(self, instance):
-        """Преобразуем snake_case в camelCase для фронтенда"""
         representation = super().to_representation(instance)
         representation['firstName'] = instance.first_name
         representation['lastName'] = instance.last_name
         return representation
 
+
 class UserRegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(
         write_only=True, 
-        required=True, 
-        validators=[validate_password]
+        required=True,
+        style={'input_type': 'password'}
     )
-    password_confirm = serializers.CharField(write_only=True, required=True)
+    password_confirm = serializers.CharField(
+        write_only=True, 
+        required=True,
+        style={'input_type': 'password'}
+    )
 
     class Meta:
         model = User
-        fields = ('email', 'password', 'password_confirm', 'first_name', 'last_name')
+        fields = ('email', 'password', 'password_confirm', 
+                 'first_name', 'last_name', 'phone', 'address')
+        extra_kwargs = {
+            'email': {'required': True},
+            'first_name': {'required': False, 'allow_blank': True},  # Делаем необязательными
+            'last_name': {'required': False, 'allow_blank': True},
+            'phone': {'required': False, 'allow_blank': True},
+            'address': {'required': False, 'allow_blank': True},
+        }
+
+    def validate_email(self, value):
+        # Проверяем уникальность email
+        if User.objects.filter(email=value).exists():
+            raise serializers.ValidationError("Пользователь с таким email уже существует.")
+        return value
 
     def validate(self, attrs):
+        # Проверка совпадения паролей
         if attrs['password'] != attrs['password_confirm']:
-            raise serializers.ValidationError({"password": "Password fields didn't match."})
+            raise serializers.ValidationError({"password_confirm": "Пароли не совпадают"})
+        
+        # Проверяем длину пароля (минимально 6 символов)
+        if len(attrs['password']) < 6:
+            raise serializers.ValidationError({"password": "Пароль должен содержать минимум 6 символов"})
+        
         return attrs
 
     def create(self, validated_data):
+        # Удаляем подтверждение пароля
+        validated_data.pop('password_confirm')
+        
+        # Устанавливаем дефолтные значения для пустых полей
+        if not validated_data.get('first_name'):
+            validated_data['first_name'] = ''
+        if not validated_data.get('last_name'):
+            validated_data['last_name'] = ''
+        
+        # Создаем пользователя
         user = User.objects.create_user(
             email=validated_data['email'],
             password=validated_data['password'],
             first_name=validated_data.get('first_name', ''),
-            last_name=validated_data.get('last_name', '')
+            last_name=validated_data.get('last_name', ''),
+            phone=validated_data.get('phone', ''),
+            address=validated_data.get('address', '')
         )
         return user
+
+
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
         fields = '__all__'
+
+
 class AuthorSerializer(serializers.ModelSerializer):
     class Meta:
         model = Author
         fields = '__all__'
+
 
 class BookSerializer(serializers.ModelSerializer):
     authors = serializers.StringRelatedField(many=True)
@@ -64,6 +105,8 @@ class BookSerializer(serializers.ModelSerializer):
         model = Book
         fields = '__all__'
         read_only_fields = ('created_at', 'updated_at')
+
+
 class ReviewSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
     user_id = serializers.PrimaryKeyRelatedField(
@@ -75,6 +118,7 @@ class ReviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = Review
         fields = '__all__'
+
 
 class CartItemSerializer(serializers.ModelSerializer):
     book = BookSerializer(read_only=True)
@@ -89,6 +133,7 @@ class CartItemSerializer(serializers.ModelSerializer):
         model = CartItem
         fields = ('id', 'book', 'book_id', 'quantity', 'total_price', 'added_at')
 
+
 class CartSerializer(serializers.ModelSerializer):
     items = CartItemSerializer(many=True, read_only=True)
     total_items = serializers.IntegerField(read_only=True)
@@ -98,12 +143,14 @@ class CartSerializer(serializers.ModelSerializer):
         model = Cart
         fields = ('id', 'user', 'items', 'total_items', 'total_price', 'created_at', 'updated_at')
 
+
 class OrderItemSerializer(serializers.ModelSerializer):
     book = BookSerializer(read_only=True)
 
     class Meta:
         model = OrderItem
         fields = '__all__'
+
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
@@ -113,15 +160,18 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = '__all__'
 
+
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
+
 
 class ChatHistorySerializer(serializers.ModelSerializer):
     class Meta:
         model = ChatHistory
         fields = '__all__'
         read_only_fields = ('user', 'created_at')
+
 
 class AdminOrderSerializer(OrderSerializer):
     user_email = serializers.EmailField(source='user.email', read_only=True)
@@ -140,3 +190,26 @@ class AdminOrderSerializer(OrderSerializer):
         representation = super().to_representation(instance)
         representation['item_count'] = instance.items.count()
         return representation
+    
+class BookReadSerializer(serializers.ModelSerializer):
+    authors = serializers.StringRelatedField(many=True)
+    category = serializers.StringRelatedField()
+
+    class Meta:
+        model = Book
+        fields = '__all__'
+
+
+
+class BookWriteSerializer(serializers.ModelSerializer):
+    authors = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Author.objects.all()
+    )
+    category = serializers.PrimaryKeyRelatedField(
+        queryset=Category.objects.all()
+    )
+
+    class Meta:
+        model = Book
+        fields = '__all__'

@@ -128,7 +128,7 @@ const CheckoutPage = () => {
 
   const calculateTotals = () => {
     const cartSubtotal = parseFloat(cart?.total_price) || 0;
-    const shipping = cartSubtotal > 5000 ? 0 : 500;
+    const shipping = cartSubtotal >= 5000 ? 0 : 500;
     const cartTotal = cartSubtotal + shipping;
     
     setSubtotal(cartSubtotal);

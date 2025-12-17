@@ -3,13 +3,23 @@ import api from './api';
 export const authService = {
   register: async (userData) => {
     try {
-      const response = await api.post('/register/', {
+      console.log('Registration data being sent (raw):', userData);
+      
+      // Используем те же имена полей, что и в сериализаторе
+      const registrationData = {
         email: userData.email,
         password: userData.password,
-        password_confirm: userData.password,
-        first_name: userData.firstName || '',
-        last_name: userData.lastName || '',
-      });
+        password_confirm: userData.password_confirm,
+        first_name: userData.first_name || '',
+        last_name: userData.last_name || '',
+        phone: userData.phone || '',
+        address: userData.address || '',
+      };
+      
+      console.log('Final registration data:', registrationData);
+      
+      const response = await api.post('/register/', registrationData);
+      console.log('Registration response:', response.data);
       
       if (response.data.access && response.data.refresh) {
         localStorage.setItem('access_token', response.data.access);
@@ -23,9 +33,44 @@ export const authService = {
         user: response.data.user
       };
     } catch (error) {
+      console.error('Registration error details:', {
+        status: error.response?.status,
+        data: error.response?.data,
+        message: error.message
+      });
+      
+      // Форматируем ошибку
+      let errorMessage = 'Ошибка регистрации';
+      if (error.response?.data) {
+        if (error.response.data.detail) {
+          errorMessage = error.response.data.detail;
+        } else if (typeof error.response.data === 'object') {
+          const errors = [];
+          Object.entries(error.response.data).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+              errors.push(`${key}: ${value.join(', ')}`);
+            } else if (typeof value === 'string') {
+              errors.push(value);
+            } else if (typeof value === 'object') {
+              Object.entries(value).forEach(([subKey, subValue]) => {
+                if (Array.isArray(subValue)) {
+                  errors.push(`${subKey}: ${subValue.join(', ')}`);
+                } else {
+                  errors.push(`${subKey}: ${subValue}`);
+                }
+              });
+            }
+          });
+          errorMessage = errors.join('\n');
+        } else {
+          errorMessage = String(error.response.data);
+        }
+      }
+      
       return {
         success: false,
-        error: error.response?.data || error.message
+        error: errorMessage,
+        errorData: error.response?.data
       };
     }
   },
@@ -43,9 +88,6 @@ export const authService = {
         
         const userData = response.data.user;
         localStorage.setItem('user', JSON.stringify(userData));
-        
-        console.log('User data after login:', userData);
-        console.log('Is staff?', userData.is_staff);
         
         return {
           success: true,
@@ -77,10 +119,7 @@ export const authService = {
     if (!userStr) return null;
     
     try {
-      const user = JSON.parse(userStr);
-      console.log('Parsed user from localStorage:', user);
-      console.log('Is staff from localStorage?', user.is_staff);
-      return user;
+      return JSON.parse(userStr);
     } catch (error) {
       console.error('Error parsing user from localStorage:', error);
       return null;
@@ -106,11 +145,11 @@ export const authService = {
   updateProfile: async (userData) => {
     try {
       const response = await api.put('/profile/', {
-        first_name: userData.firstName,
-        last_name: userData.lastName,
+        first_name: userData.first_name || userData.firstName,
+        last_name: userData.last_name || userData.lastName,
         email: userData.email,
-        phone: userData.phone,
-        address: userData.address,
+        phone: userData.phone || '',
+        address: userData.address || '',
       });
       
       localStorage.setItem('user', JSON.stringify(response.data));
@@ -128,30 +167,17 @@ export const authService = {
 
   isAuthenticated: () => {
     const token = localStorage.getItem('access_token');
-    const user = localStorage.getItem('user');
-    return !!(token && user);
+    return !!token;
   },
 
   isAdmin: () => {
     const user = authService.getCurrentUser();
-    console.log('Checking admin status for user:', user);
-    console.log('is_staff value:', user?.is_staff);
+    if (!user || !user.is_staff) return false;
     
-    if (!user) return false;
-    
-    if (typeof user.is_staff === 'boolean') {
-      return user.is_staff === true;
-    }
-    
-    if (typeof user.is_staff === 'string') {
-      return user.is_staff === 'true' || user.is_staff === '1';
-    }
-    
-    if (typeof user.is_staff === 'number') {
-      return user.is_staff === 1;
-    }
-    
-    return false;
+    return user.is_staff === true || 
+           user.is_staff === 'true' || 
+           user.is_staff === '1' || 
+           user.is_staff === 1;
   },
 
   getAuthHeaders: () => {
@@ -159,3 +185,5 @@ export const authService = {
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 };
+
+export default authService;

@@ -249,7 +249,7 @@ const BookDetailPage = () => {
     return {
       id: bookData.id,
       title: bookData.title || bookData.name || '',
-      author: bookData.authors?.map(a => a.name).join(', ') || bookData.author?.name || 'Автор неизвестен',
+      author: bookData.authors?.map(a => a.name).join(', ') || bookData.authors?.join(', ') || 'Автор неизвестен',
       authors: bookData.authors?.map(a => a.name) || [bookData.author?.name],
       price: bookData.price || 0,
       discount_price: bookData.discount_price || bookData.discountPrice,

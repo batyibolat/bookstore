@@ -35,13 +35,11 @@ import {
   LinearProgress,
   alpha,
   Stack,
-  Badge,
   CardActionArea,
   CardMedia,
   CardActions,
   Rating,
   Fade,
-  Zoom,
   Grow,
   useTheme,
   useMediaQuery,
@@ -51,13 +49,10 @@ import {
   Save,
   Cancel,
   Person,
-  Email,
   Phone,
   LocationOn,
   History,
   Favorite,
-  Settings,
-  Security,
   Visibility,
   Download,
   Print,
@@ -65,22 +60,13 @@ import {
   LocalShipping,
   Store,
   CheckCircle,
-  Payment,
-  Cancel as CancelIcon,
-  ShoppingBag,
-  Star,
-  StarBorder,
-  TrendingUp,
-  CalendarToday,
   CreditCard,
   ShoppingCart,
-  Bookmark,
-  BookmarkBorder,
+  ShoppingBag,
+  CalendarToday,
+  TrendingUp,
   ArrowForward,
-  ExpandMore,
-  ChevronRight,
-  MoreVert,
-  Share,
+  Email as EmailIcon,
 } from '@mui/icons-material';
 import { authService } from '../services/authService';
 import { cartService } from '../services/cartService';
@@ -427,7 +413,6 @@ const ProfilePage = () => {
 
   return (
     <Box sx={{ bgcolor: 'background.default', minHeight: '100vh' }}>
-      {/* Заголовок страницы */}
       <Box sx={{ 
         bgcolor: 'primary.main', 
         py: 6,
@@ -436,6 +421,12 @@ const ProfilePage = () => {
         <Container maxWidth="xl">
           <Grow in={true}>
             <Box>
+              <Typography variant="h4" fontWeight="bold" color="white" gutterBottom>
+                Мой профиль
+              </Typography>
+              <Typography variant="body1" color="rgba(255,255,255,0.9)">
+                Управление личными данными и заказами
+              </Typography>
             </Box>
           </Grow>
         </Container>
@@ -585,10 +576,12 @@ const ProfilePage = () => {
                 >
                   <Tab icon={<Person />} label="Личные данные" />
                   <Tab icon={<History />} label="Мои заказы" />
+                  <Tab icon={<Favorite />} label="Избранное" />
                 </Tabs>
               </Box>
 
               <Box sx={{ p: 4 }}>
+                {/* Таб 1: Личные данные */}
                 {tabValue === 0 && (
                   <Box>
                     <Alert 
@@ -603,31 +596,36 @@ const ProfilePage = () => {
                     </Alert>
 
                     {editMode ? (
-                      <Grid container spacing={3}>
-                        <Grid item xs={12} sm={6}>
-                          <TextField
-                            fullWidth
-                            label="Имя"
-                            name="firstName"
-                            value={formData.firstName}
-                            onChange={handleChange}
-                            required
-                            variant="outlined"
-                            sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-                          />
+                      <Box>
+                        {/* Имя и фамилия в одной строке */}
+                        <Grid container spacing={3} sx={{ mb: 3 }}>
+                          <Grid item xs={12} sm={6}>
+                            <TextField
+                              fullWidth
+                              label="Имя"
+                              name="firstName"
+                              value={formData.firstName}
+                              onChange={handleChange}
+                              required
+                              variant="outlined"
+                              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                            />
+                          </Grid>
+                          <Grid item xs={12} sm={6}>
+                            <TextField
+                              fullWidth
+                              label="Фамилия"
+                              name="lastName"
+                              value={formData.lastName}
+                              onChange={handleChange}
+                              variant="outlined"
+                              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                            />
+                          </Grid>
                         </Grid>
-                        <Grid item xs={12} sm={6}>
-                          <TextField
-                            fullWidth
-                            label="Фамилия"
-                            name="lastName"
-                            value={formData.lastName}
-                            onChange={handleChange}
-                            variant="outlined"
-                            sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-                          />
-                        </Grid>
-                        <Grid item xs={12}>
+
+                        {/* Email */}
+                        <Box sx={{ mb: 3 }}>
                           <TextField
                             fullWidth
                             label="Email"
@@ -639,83 +637,122 @@ const ProfilePage = () => {
                             variant="outlined"
                             sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
                           />
+                        </Box>
+
+                        {/* Телефон и адрес в одной строке на больших экранах */}
+                        <Grid container spacing={3} sx={{ mb: 3 }}>
+                          <Grid item xs={12} md={6}>
+                            <TextField
+                              fullWidth
+                              label="Телефон"
+                              name="phone"
+                              value={formData.phone}
+                              onChange={handleChange}
+                              variant="outlined"
+                              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                            />
+                          </Grid>
+                          <Grid item xs={12} md={6}>
+                            <TextField
+                              fullWidth
+                              label="Адрес доставки"
+                              name="address"
+                              multiline
+                              rows={3}
+                              value={formData.address}
+                              onChange={handleChange}
+                              variant="outlined"
+                              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                            />
+                          </Grid>
                         </Grid>
-                        <Grid item xs={12}>
-                          <TextField
-                            fullWidth
-                            label="Телефон"
-                            name="phone"
-                            value={formData.phone}
-                            onChange={handleChange}
-                            variant="outlined"
-                            sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-                          />
-                        </Grid>
-                        <Grid item xs={12}>
-                          <TextField
-                            fullWidth
-                            label="Адрес доставки"
-                            name="address"
-                            multiline
-                            rows={4}
-                            value={formData.address}
-                            onChange={handleChange}
-                            variant="outlined"
-                            sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-                          />
-                        </Grid>
-                      </Grid>
+                      </Box>
                     ) : (
                       <Grid container spacing={3}>
                         <Grid item xs={12} sm={6}>
                           <Card variant="outlined" sx={{ borderRadius: 2, p: 3, height: '100%' }}>
-                            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                              Имя
-                            </Typography>
-                            <Typography variant="h6">
-                              {user.firstName || user.first_name || 'Не указано'}
-                            </Typography>
+                            <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
+                              <Avatar sx={{ bgcolor: 'primary.light', width: 40, height: 40 }}>
+                                <Person />
+                              </Avatar>
+                              <Box>
+                                <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                                  Имя
+                                </Typography>
+                                <Typography variant="h6">
+                                  {user.firstName || user.first_name || 'Не указано'}
+                                </Typography>
+                              </Box>
+                            </Stack>
                           </Card>
                         </Grid>
                         <Grid item xs={12} sm={6}>
                           <Card variant="outlined" sx={{ borderRadius: 2, p: 3, height: '100%' }}>
-                            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                              Фамилия
-                            </Typography>
-                            <Typography variant="h6">
-                              {user.lastName || user.last_name || 'Не указано'}
-                            </Typography>
+                            <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
+                              <Avatar sx={{ bgcolor: 'primary.light', width: 40, height: 40 }}>
+                                <Person />
+                              </Avatar>
+                              <Box>
+                                <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                                  Фамилия
+                                </Typography>
+                                <Typography variant="h6">
+                                  {user.lastName || user.last_name || 'Не указано'}
+                                </Typography>
+                              </Box>
+                            </Stack>
                           </Card>
                         </Grid>
                         <Grid item xs={12}>
                           <Card variant="outlined" sx={{ borderRadius: 2, p: 3 }}>
-                            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                              Email
-                            </Typography>
-                            <Typography variant="h6">
-                              {user.email}
-                            </Typography>
+                            <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
+                              <Avatar sx={{ bgcolor: 'primary.light', width: 40, height: 40 }}>
+                                <EmailIcon />
+                              </Avatar>
+                              <Box sx={{ flex: 1 }}>
+                                <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                                  Email
+                                </Typography>
+                                <Typography variant="h6">
+                                  {user.email}
+                                </Typography>
+                              </Box>
+                            </Stack>
                           </Card>
                         </Grid>
                         <Grid item xs={12}>
                           <Card variant="outlined" sx={{ borderRadius: 2, p: 3 }}>
-                            <Stack direction="row" spacing={3} alignItems="center">
-                              <Box sx={{ flex: 1 }}>
-                                <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                                  Телефон
-                                </Typography>
-                                <Typography variant="h6">
-                                  {user.phone || 'Не указан'}
-                                </Typography>
-                              </Box>
-                              <Box sx={{ flex: 1 }}>
-                                <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                                  Адрес доставки
-                                </Typography>
-                                <Typography variant="h6">
-                                  {user.address || 'Не указан'}
-                                </Typography>
-                              </Box>
+                            <Stack 
+                              direction={{ xs: 'column', sm: 'row' }} 
+                              spacing={{ xs: 3, sm: 4 }}
+                              alignItems={{ xs: 'flex-start', sm: 'center' }}
+                            >
+                              <Stack direction="row" alignItems="center" spacing={2} sx={{ flex: 1 }}>
+                                <Avatar sx={{ bgcolor: 'primary.light', width: 40, height: 40 }}>
+                                  <Phone />
+                                </Avatar>
+                                <Box sx={{ flex: 1 }}>
+                                  <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                                    Телефон
+                                  </Typography>
+                                  <Typography variant="h6">
+                                    {user.phone || 'Не указан'}
+                                  </Typography>
+                                </Box>
+                              </Stack>
+                              <Stack direction="row" alignItems="center" spacing={2} sx={{ flex: 1 }}>
+                                <Avatar sx={{ bgcolor: 'primary.light', width: 40, height: 40 }}>
+                                  <LocationOn />
+                                </Avatar>
+                                <Box sx={{ flex: 1 }}>
+                                  <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                                    Адрес доставки
+                                  </Typography>
+                                  <Typography variant="h6">
+                                    {user.address || 'Не указан'}
+                                  </Typography>
+                                </Box>
+                              </Stack>
                             </Stack>
                           </Card>
                         </Grid>
@@ -1059,8 +1096,6 @@ const ProfilePage = () => {
               </Typography>
             </DialogTitle>
             <DialogContent dividers sx={{ p: 4 }}>
-              {/* Остальной код диалога остается таким же, но с обновленными стилями */}
-              {/* Прогресс заказа */}
               <Box sx={{ mb: 4 }}>
                 <Typography variant="h6" gutterBottom>
                   Статус заказа
@@ -1099,7 +1134,6 @@ const ProfilePage = () => {
                 </Box>
               </Box>
 
-              {/* Информация о заказе */}
               <Grid container spacing={3}>
                 <Grid item xs={12} md={6}>
                   <Card variant="outlined" sx={{ borderRadius: 2, p: 3 }}>
@@ -1131,8 +1165,6 @@ const ProfilePage = () => {
                         <Typography variant="body1" fontWeight="medium">
                           {selectedOrder.paymentMethod || 'Не указан'}
                         </Typography>
-                      </Grid>
-                      <Grid item xs={6}>
                       </Grid>
                     </Grid>
                   </Card>
